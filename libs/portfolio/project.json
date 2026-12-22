@@ -1,0 +1,8 @@
+{
+  "name": "portfolio",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/portfolio",
+  "projectType": "library",
+  "prefix": "lib",
+  "tags": ["type:lib", "scope:portfolio"]
+}

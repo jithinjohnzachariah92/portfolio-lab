@@ -1,0 +1,507 @@
+/* Career journey — a sideways journey with a backdrop that changes between India and London.
+   Inherits design tokens (--ink, --cream, --sun, …) from .page (PortfolioPage.module.css).
+
+   Two modes, chosen in Journey.tsx and exposed as data-mode:
+   - native (default, also no-JS / reduced motion / short screens): a swipeable row with scroll-snap.
+   - pinned: the section sticks to the viewport and vertical scroll moves the track sideways.
+   data-setting (india | london) follows the station nearest the centre and drives the backdrop. */
+
+.journey {
+  --progress: 0;
+  --x: 0px;
+  --fg: var(--ink);
+  --fade: 0.9s;
+  /* Card width. The track is padded so the first and last cards can sit exactly centred. */
+  --card: clamp(280px, 32vw, 460px);
+  position: relative;
+}
+
+.journey[data-setting='london'] {
+  --fg: var(--cream);
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  /* `clip` also stops find-in-page / focus from scrolling the stage; `hidden` is the fallback. */
+  overflow: clip;
+  padding: 4rem 0 7rem;
+  color: var(--fg);
+  transition: color var(--fade) ease;
+}
+
+/* ---------- Backdrop ---------- */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--fade) ease;
+}
+
+.india {
+  background: linear-gradient(135deg, #ffe3a8 0%, #ffbf73 48%, #ff9770 100%);
+}
+
+.london {
+  background: linear-gradient(165deg, #0f1535 0%, #1f2f66 55%, #35509e 100%);
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .india {
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .london {
+  opacity: 1;
+}
+
+/* Stars appear with the London night. */
+.stars {
+  fill: #e9eeff;
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .stars {
+  opacity: 1;
+}
+
+/* Minimal silhouette scenes (Scenes.tsx). Wider than the stage and nudged by progress, so the
+   skyline drifts slowly as the journey moves. */
+.scene {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 112%;
+  height: clamp(160px, 38%, 400px);
+  transform: translate3d(calc(var(--progress) * -10%), 0, 0);
+  transition: opacity var(--fade) ease;
+}
+
+.sceneIndia {
+  color: rgba(92, 38, 58, 0.4);
+}
+
+.sceneLondon {
+  color: rgba(6, 9, 28, 0.78);
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .sceneIndia {
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .sceneLondon {
+  opacity: 1;
+}
+
+/* Hidden probe that is exactly one stage tall (100svh), so JS measures the real unit. */
+.probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100vh;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Sun in India, moon in London: one disc that changes colour and sets/rises. */
+.orb {
+  position: absolute;
+  top: 9%;
+  right: 8%;
+  width: clamp(90px, 14vw, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff3c4;
+  box-shadow: 0 0 80px 30px rgba(255, 244, 196, 0.65);
+  transition:
+    background var(--fade) ease,
+    box-shadow var(--fade) ease,
+    transform var(--fade) ease;
+}
+
+.journey[data-setting='london'] .orb {
+  background: #e9eeff;
+  box-shadow:
+    inset -22px -10px 0 rgba(15, 21, 53, 0.28),
+    0 0 60px 18px rgba(190, 206, 255, 0.35);
+  transform: translateY(-6%);
+}
+
+.watermark {
+  display: flex;
+  align-items: flex-end;
+  left: 3vw;
+  right: auto;
+  bottom: 12%;
+  top: auto;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(5rem, 22vw, 20rem);
+  letter-spacing: -0.04em;
+  line-height: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.wmIndia {
+  color: rgba(23, 19, 43, 0.12);
+}
+
+.wmLondon {
+  color: rgba(233, 238, 255, 0.1);
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .wmIndia {
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .wmLondon {
+  opacity: 1;
+}
+
+/* ---------- Scroller (native mode) ---------- */
+
+.viewport {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 2.5rem 0 1rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.track {
+  list-style: none;
+  margin: 0;
+  padding: 0 calc(50% - var(--card) / 2);
+  display: flex;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  width: max-content;
+}
+
+.station {
+  flex: 0 0 auto;
+  width: var(--card);
+  scroll-snap-align: center;
+  --accent: var(--sun);
+}
+
+.c_coral {
+  --accent: var(--coral);
+}
+.c_sun {
+  --accent: var(--sun);
+}
+.c_mint {
+  --accent: var(--mint);
+}
+.c_sky {
+  --accent: var(--sky);
+}
+.c_violet {
+  --accent: var(--violet);
+}
+
+/* Keyboard focus on the native scroller: the page-wide ring is ink, unreadable on the London
+   night, so follow the setting colour and draw it inside the clipped stage. */
+.journey .viewport:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: -6px;
+}
+
+/* ---------- Pinned mode ---------- */
+
+.journey[data-mode='pinned'] .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 0;
+}
+
+.journey[data-mode='pinned'] .viewport {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.journey[data-mode='pinned'] .track {
+  transform: translate3d(var(--x), 0, 0);
+  will-change: transform;
+}
+
+/* Safety net: if a card ever exceeds the stage (e.g. the viewport shrank while inside the section),
+   it scrolls inside itself instead of being clipped out of reach. */
+.journey[data-mode='pinned'] .card {
+  /* leave room for the fixed header above and the HUD below */
+  max-height: calc(100svh - 10rem);
+  overflow-y: auto;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 1.4rem 1.4rem 1.5rem;
+  box-shadow: 8px 8px 0 var(--accent);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.5rem;
+}
+
+.scope {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.year {
+  display: inline-block;
+  margin: 0;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+
+.place {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.stationTitle {
+  margin: 0.25rem 0 0.6rem;
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.body {
+  margin: 0;
+}
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.metrics li {
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.45rem 0.8rem;
+  min-width: 7rem;
+}
+
+.metrics strong {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  line-height: 1.05;
+}
+
+.metrics span {
+  font-size: 0.8rem;
+  max-width: 15rem;
+}
+
+.footnote {
+  margin: 1rem 0 0;
+  font-size: 0.88rem;
+  font-style: italic;
+  border-left: 4px solid var(--accent);
+  padding-left: 0.75rem;
+}
+
+/* ---------- HUD: location + progress ---------- */
+
+.hud {
+  position: absolute;
+  left: clamp(1.25rem, 4vw, 3rem);
+  right: clamp(1.25rem, 4vw, 3rem);
+  bottom: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+/* A soft scrim keeps the label readable over the silhouettes (boat, water). One layer per setting
+   so they cross-fade with the backdrop. */
+.hud::before,
+.hud::after {
+  content: '';
+  position: absolute;
+  inset: -2.4rem calc(-1 * clamp(1.25rem, 4vw, 3rem)) -1.6rem;
+  z-index: -1;
+  transition: opacity var(--fade) ease;
+}
+
+.hud::before {
+  background: linear-gradient(
+    to top,
+    rgba(255, 236, 190, 0.7) 55%,
+    transparent
+  );
+}
+
+.hud::after {
+  background: linear-gradient(to top, rgba(10, 14, 40, 0.55) 55%, transparent);
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .hud::before {
+  opacity: 0;
+}
+
+.journey[data-setting='london'] .hud::after {
+  opacity: 1;
+}
+
+.where {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.meter {
+  position: relative;
+  height: 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  transition: background var(--fade) ease;
+}
+
+.meterFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--progress) * 100%);
+  border-radius: 6px;
+  background: var(--fg);
+  transition: background var(--fade) ease;
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--fg);
+  transform: translate(-50%, -50%);
+  transition:
+    transform 0.3s ease,
+    border-color var(--fade) ease;
+}
+
+.tick[data-active='true'] {
+  transform: translate(-50%, -50%) scale(1.5);
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 699px) {
+  .journey {
+    --card: 82vw;
+  }
+
+  .orb {
+    top: 5%;
+  }
+}
+
+/* ---------- Motion + print ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .layer,
+  .orb,
+  .scene,
+  .meter,
+  .meterFill,
+  .hud::before,
+  .hud::after,
+  .tick {
+    transition: none;
+  }
+
+  .scene {
+    transform: none;
+  }
+}
+
+/* Printing or saving as PDF: no pinned scroller, lay the cards out as a flowing grid. */
+@media print {
+  .journey {
+    height: auto !important;
+  }
+
+  .stage,
+  .journey[data-mode='pinned'] .stage {
+    position: static;
+    height: auto;
+    padding: 1rem 0;
+  }
+
+  .viewport,
+  .journey[data-mode='pinned'] .viewport {
+    position: static;
+    overflow: visible;
+  }
+
+  .track,
+  .journey[data-mode='pinned'] .track {
+    transform: none;
+    width: auto;
+    flex-wrap: wrap;
+    padding: 0 1rem;
+  }
+
+  .hud,
+  .scene,
+  .stars {
+    display: none;
+  }
+}
