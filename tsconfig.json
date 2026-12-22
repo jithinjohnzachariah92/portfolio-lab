@@ -52,7 +52,9 @@
       "@agent-demo/api": ["libs/agent-demo/api/src/index.ts"],
       "@agent-demo/api/*": ["libs/agent-demo/api/src/*"],
       "@agent-demo-ui": ["libs/agent-demo/ui/src/index.ts"],
-      "@agent-demo-ui/*": ["libs/agent-demo/ui/src/*"]
+      "@agent-demo-ui/*": ["libs/agent-demo/ui/src/*"],
+      "@portfolio/ui": ["libs/portfolio/ui/src/index.ts"],
+      "@portfolio/ui/*": ["libs/portfolio/ui/src/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

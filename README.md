@@ -13,8 +13,9 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The landing page lists every
-registered feature; click one to try it.
+Open [http://localhost:3000](http://localhost:3000) for the portfolio site. The lab index at
+[http://localhost:3000/lab](http://localhost:3000/lab) lists every registered feature; click one to
+try it.
 
 Environment variables (see `.env.local`):
 
@@ -40,4 +41,4 @@ delegates to the libraries.
 1. Scaffold `libs/<slug>/{api,ui}/src/` (copy the shape of an existing feature).
 2. Add path aliases in `tsconfig.json` (`@<slug>/api`, `@<slug>/ui`).
 3. Add a thin route at `src/app/<slug>/page.tsx` (and `src/app/api/...` if needed).
-4. Register it in `libs/shared/registry/src/index.ts` so it shows on the landing page.
+4. Register it in `libs/shared/registry/src/index.ts` so it shows on the `/lab` index.

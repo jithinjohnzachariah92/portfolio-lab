@@ -1,0 +1,95 @@
+/* Slim sticky bar the hero collapses into. Tokens come from .page. */
+.bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem clamp(1rem, 4vw, 3rem);
+  background: var(--ink);
+  color: var(--cream);
+  border-bottom: 4px solid var(--sun);
+  transform: translateY(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.35s ease,
+    visibility 0s linear 0.35s;
+}
+
+.bar[data-collapsed='true'] {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 0.35s ease,
+    visibility 0s;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.brand strong {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.brand span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav a {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+/* The page-wide ink ring is invisible on this ink bar. `.bar a` (0,2,1) outranks `.page :focus-visible`
+   (0,2,0) regardless of stylesheet order. */
+.bar a:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+@media (max-width: 699px) {
+  .brand span,
+  .nav a:not(:first-child):not(:last-child) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .bar[data-collapsed='true'] {
+    transition: none;
+  }
+}
+
+@media print {
+  .bar {
+    display: none;
+  }
+}

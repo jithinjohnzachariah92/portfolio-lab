@@ -1,0 +1,385 @@
+/* Portfolio page — scoped via CSS Modules. Design tokens are CSS custom properties on .page;
+   Journey.module.css relies on them inheriting, so Journey must render inside .page.
+   Fonts come from the root layout (--font-geist-sans), so no extra font loading. */
+
+.page {
+  --ink: #17132b;
+  --cream: #fff6e8;
+  --paper: #ffffff;
+  --coral: #ff5b4a;
+  --sun: #ffc22e;
+  --mint: #19d3a2;
+  --sky: #4d90ff;
+  --violet: #b69cff;
+  --display: var(
+    --font-geist-sans,
+    'Avenir Next',
+    'Segoe UI',
+    system-ui,
+    sans-serif
+  );
+  --body: var(
+    --font-geist-sans,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif
+  );
+
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--body);
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.page a {
+  color: inherit;
+}
+
+.page :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Keyboard focus must not end up under the fixed collapsed header. (Anchored sections already
+   start with at least 5rem of padding, so they clear it without a margin of their own.) */
+.page a,
+.page [tabindex] {
+  scroll-margin-top: 5rem;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 5rem 1.25rem 3rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  position: relative;
+}
+
+.eyebrow {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(2.9rem, 10vw, 8rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  max-width: 14ch;
+}
+
+.highlight {
+  background-image: linear-gradient(
+    transparent 62%,
+    var(--sun) 62%,
+    var(--sun) 92%,
+    transparent 92%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.subline {
+  margin: 0;
+  max-width: 40rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.4rem);
+}
+
+.heroStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.heroStats li {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 0.7rem 1rem;
+  box-shadow: 5px 5px 0 var(--coral);
+  display: flex;
+  flex-direction: column;
+  min-width: 9rem;
+}
+
+.heroStats li:nth-child(2) {
+  box-shadow: 5px 5px 0 var(--mint);
+}
+
+.heroStats li:nth-child(3) {
+  box-shadow: 5px 5px 0 var(--sky);
+}
+
+.heroStats strong {
+  font-family: var(--display);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.heroStats span {
+  font-size: 0.85rem;
+  max-width: 14rem;
+}
+
+.scrollCue {
+  align-self: flex-start;
+  margin-top: 1rem;
+  font-weight: 800;
+  text-decoration: none;
+  background: var(--ink);
+  color: var(--cream);
+  padding: 0.85rem 1.3rem;
+  border-radius: 999px;
+}
+
+.page .scrollCue {
+  color: var(--cream);
+}
+
+.scrollCue:hover {
+  background: var(--coral);
+  color: var(--ink);
+}
+
+/* ---------- Sections ---------- */
+
+.journeyHead {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 5rem 1.25rem 2rem;
+}
+
+.journeyHead .sectionLead {
+  margin-bottom: 0;
+}
+
+.section {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 5rem 1.25rem 4rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.5rem;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.sectionLead {
+  margin: 0 0 2.5rem;
+  max-width: 42rem;
+  font-size: 1.1rem;
+}
+
+/* ---------- Lab ---------- */
+
+.lab {
+  max-width: none;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* The default ink focus ring is invisible (1:1) on this ink surface; use cream here. */
+.page .lab :focus-visible {
+  outline-color: var(--cream);
+}
+
+.page .lab .labCard :focus-visible {
+  outline-color: var(--ink);
+}
+
+.lab > * {
+  max-width: 72rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.labGrid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+}
+
+.labCard {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 18px;
+  padding: 1.4rem;
+  border: 3px solid var(--cream);
+}
+
+.labCard:nth-child(1) {
+  box-shadow: 8px 8px 0 var(--coral);
+}
+.labCard:nth-child(2) {
+  box-shadow: 8px 8px 0 var(--mint);
+}
+.labCard:nth-child(3) {
+  box-shadow: 8px 8px 0 var(--sun);
+}
+.labCard:nth-child(4) {
+  box-shadow: 8px 8px 0 var(--violet);
+}
+
+.labCard h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--display);
+  font-size: 1.35rem;
+}
+
+.labCard h3 a {
+  text-decoration: none;
+  border-bottom: 3px solid currentColor;
+}
+
+.labCard p {
+  margin: 0 0 1rem;
+}
+
+.tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+}
+
+.tags li {
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+.labLink {
+  display: inline-block;
+  margin-top: 2rem;
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+  padding: 0.85rem 1.4rem;
+  border-radius: 999px;
+}
+
+.page .labLink {
+  color: var(--ink);
+}
+
+.labLink:hover {
+  background: var(--mint);
+}
+
+/* ---------- Skills + contact ---------- */
+
+.skills {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+}
+
+.skills li {
+  font-weight: 800;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+}
+
+.skills li:nth-child(5n + 1) {
+  background: var(--sun);
+}
+.skills li:nth-child(5n + 2) {
+  background: var(--mint);
+}
+.skills li:nth-child(5n + 3) {
+  background: var(--coral);
+}
+.skills li:nth-child(5n + 4) {
+  background: var(--sky);
+}
+.skills li:nth-child(5n + 5) {
+  background: var(--violet);
+}
+
+.contact {
+  background: var(--coral);
+  padding: 5rem 1.25rem 4rem;
+  text-align: center;
+}
+
+.contact h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(3rem, 12vw, 9rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.contact p {
+  margin: 0.75rem 0 2rem;
+  font-weight: 700;
+}
+
+.contactLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.contactLinks a {
+  background: var(--ink);
+  color: var(--cream);
+  text-decoration: none;
+  font-weight: 800;
+  padding: 0.8rem 1.4rem;
+  border-radius: 999px;
+}
+
+.page .contactLinks a {
+  color: var(--cream);
+}
+
+.contactLinks a:hover {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.page .contactLinks a:hover {
+  color: var(--ink);
+}
