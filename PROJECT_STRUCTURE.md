@@ -11,20 +11,24 @@ portfolio-lab/
 │   ├── shared/                       # Cross-feature infrastructure
 │   │   ├── db/src/        (@shared/db)        # MongoDB connection (connectDB)
 │   │   ├── models/src/    (@shared/models)    # Mongoose schemas (Customer, …)
-│   │   └── registry/src/  (@shared/registry)  # Feature registry powering the landing page
+│   │   └── registry/src/  (@shared/registry)  # Feature registry powering the /lab index
 │   │
 │   ├── admin/                        # Feature: natural language → MongoDB query
 │   │   ├── api/src/       (@admin/api)        # queryService (Claude + Mongo), handlers
 │   │   └── ui/src/        (@admin/ui)         # QueryPage + styles
 │   │
-│   └── profile-preferences/          # Feature: AI-assisted shopping preferences
-│       ├── types/src/     (@profile-preferences/types)
-│       ├── utils/src/     (@profile-preferences/utils)
-│       ├── api/src/       (@profile-preferences/api)
-│       └── ui/src/        (@profile-preferences/ui)
+│   ├── profile-preferences/          # Feature: AI-assisted shopping preferences
+│   │   ├── types/src/     (@profile-preferences/types)
+│   │   ├── utils/src/     (@profile-preferences/utils)
+│   │   ├── api/src/       (@profile-preferences/api)
+│   │   └── ui/src/        (@profile-preferences/ui)
+│   │
+│   └── portfolio/                    # The personal profile site served at `/` (see its README)
+│       └── ui/src/        (@portfolio/ui)     # PortfolioPage, Journey, typed content
 │
 ├── src/app/                          # Next.js App Router — thin routing layer only
-│   ├── page.tsx                      # Landing page (maps over @shared/registry)
+│   ├── page.tsx                      # Portfolio landing page — re-exports @portfolio/ui
+│   ├── lab/page.tsx                  # Lab index: one card per demo (maps over @shared/registry)
 │   ├── layout.tsx
 │   ├── admin/page.tsx                # re-exports QueryPage
 │   ├── profile-preferences/page.tsx  # re-exports PreferencesPage
@@ -76,8 +80,8 @@ Three layers, strictly separated:
    (copy the shape of `libs/admin/`). Add a `project.json`.
 2. Add path aliases in `tsconfig.json`: `@<slug>/api`, `@<slug>/ui`.
 3. Add the route wrappers in `src/app/<slug>/page.tsx` and any `src/app/api/...`.
-4. Add an entry to `libs/shared/registry/src/index.ts` — it appears on the landing
-   page automatically.
+4. Add an entry to `libs/shared/registry/src/index.ts` — it appears on the `/lab` index
+   automatically.
 
 ## Quick commands
 

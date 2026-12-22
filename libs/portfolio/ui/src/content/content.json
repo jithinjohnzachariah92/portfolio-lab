@@ -1,0 +1,212 @@
+{
+  "profile": {
+    "name": "Jithin John Zachariah",
+    "firstName": "Jithin",
+    "headline": "Senior Software Engineer",
+    "tagline": "Making customer and payment journeys reliable.",
+    "subline": "Eleven years in software across banking and retail — now TypeScript, React and Next.js at scale, plus applied AI infrastructure on the side.",
+    "location": "Based in the UK · working in London",
+    "recognition": "Recognised by TCS with a Contextual Master award, March 2024.",
+    "links": {
+      "github": "https://github.com/jithinjohnzachariah92",
+      "linkedin": "https://www.linkedin.com/in/jz1992",
+      "npm": "https://www.npmjs.com/package/@jz92/ai-provider"
+    }
+  },
+  "heroStats": [
+    {
+      "value": "11",
+      "label": "years in software"
+    },
+    {
+      "value": "10M+",
+      "label": "customer account platform audience"
+    },
+    {
+      "value": "200+",
+      "label": "stores on the POS platform I worked on"
+    }
+  ],
+  "stations": [
+    {
+      "id": "preferences",
+      "year": "2026",
+      "place": "Marks & Spencer · Customer preferences",
+      "title": "One home for customer preferences",
+      "scope": "An initiative",
+      "summary": "Customer preferences were fragmented across retail areas. I led the profile preference centre end to end: stakeholder alignment, cross-team dependencies, architecture, development and phased-release planning. I argued for capturing preferences in context (dietary on food listings) and for GraphQL enums with generated types over hard-coded IDs. The enums were accepted; the team chose category-specific mutations.",
+      "note": "The Customer domain owns the data and API; teammates built foundations, variants and integrations alongside me. Phased release planned — no outcomes claimed yet.",
+      "color": "sky",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "optin",
+      "year": "2025",
+      "place": "Marks & Spencer · Experimentation",
+      "title": "A widget that earns its place",
+      "scope": "A product area",
+      "summary": "Marketing opt-in needed a prompt at moments customers see value, without hurting the page. I built a reusable, plug-in opt-in widget with the API call built in, piloted it through Optimizely on Baby Club pages, then on the Sparks hub. Both are now permanent. I also set up and deployed the sign-up opt-in copy test, with wording from the content team.",
+      "note": "Guardrails held: no negative impact on overall experience in the Baby Club pilot, nor on offer activation or exit rate on the Sparks hub.",
+      "color": "mint",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "profile-speed",
+      "year": "2025",
+      "place": "Account platform",
+      "title": "Faster profile, fewer layout jumps",
+      "scope": "A product area",
+      "summary": "The profile loaded client-side behind spinners and layout shifts. I proposed fetching it on the server, with a graceful client fallback if the downstream call times out, and handing the data straight to client hooks.",
+      "metrics": [
+        {
+          "value": "35%",
+          "label": "LCP improvement, Dynatrace (reported)"
+        }
+      ],
+      "note": "Accepted a ~100 ms response-time increase for it. The baseline and measurement window are my own reporting, not independently established.",
+      "color": "violet",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "incident",
+      "year": "In production",
+      "place": "Marks & Spencer · Production",
+      "title": "After the incident, a guardrail",
+      "scope": "A product area",
+      "summary": "In a production incident I suspected caching was involved, and the team mitigated it. Afterwards I proposed automated pre-deployment checks for responses that must never be cached, and a colleague implemented them.",
+      "note": "One of several engineers on the incident, not its lead. The checks test cache headers; they are not a proven deployment gate.",
+      "color": "violet",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "rendering",
+      "year": "2024+",
+      "place": "Marks & Spencer · Content delivery",
+      "title": "Fresh enough, fast enough",
+      "scope": "A product area",
+      "summary": "Some content pages are personalised and some are shared. I proposed server rendering for the personalised Baby Club pages and static generation with incremental regeneration for the shared Join Sparks content, both on a two-hour in-memory CMS cache that preview bypasses.",
+      "note": "The trade-off is freshness: edits can wait for a refresh, and an expired cache plus a CMS failure can fail the page. No performance or availability gain has been measured.",
+      "color": "sky",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "campaign-toolkit",
+      "year": "2023",
+      "place": "Marks & Spencer · Campaign Toolkit",
+      "title": "Campaigns as content, not rebuilds",
+      "scope": "A product area",
+      "summary": "Every content campaign needed a bespoke build, which made them slow and costly. I built a reusable Next.js and Contentful toolkit so a new campaign is configured as content. It ran the Advent Calendar 2023 and the 5-Day Beauty Calendar 2024 and, by my account, cut turnaround and cost so campaigns could run more often.",
+      "note": "Primary engineer at first, later team lead. The turnaround and cost saving is my own account; no before/after figures were measured.",
+      "color": "coral",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "london",
+      "year": "2022",
+      "place": "TCS for Marks & Spencer · London",
+      "title": "Ten live pages, no big bang",
+      "scope": "A team",
+      "summary": "Led four engineers migrating ten live account pages onto a new Next.js platform. Lowest-traffic journeys went first, Akamai traffic was switched page by page, and old code was retired only after its dependencies were checked.",
+      "metrics": [
+        {
+          "value": "10",
+          "label": "live pages migrated"
+        },
+        {
+          "value": "4",
+          "label": "engineers led"
+        }
+      ],
+      "note": "The framework choice was the organisation’s; the migration approach and delivery were ours.",
+      "color": "sky",
+      "setting": "london",
+      "where": "London, UK"
+    },
+    {
+      "id": "pay-with-me",
+      "year": "2018–22",
+      "place": "TCS for Marks & Spencer · Kochi",
+      "title": "Payment recovery on a 200+ store POS platform",
+      "scope": "An app",
+      "summary": "Web-layer engineer on Pay With Me, the in-store payment app colleagues used: Angular and RxJS in a WebView on Android Honeywell devices, reaching the card terminal through a native bridge. A card payment could succeed yet fail to record, leaving a customer charged with no receipt. I proposed an explicit tender-recording step between approval and the next transaction, with retries and a reference shared with the terminal so attempts can be correlated. It costs an extra hop and buys recoverability.",
+      "metrics": [
+        {
+          "value": "40%",
+          "label": "fewer reconciliation requests (reported)"
+        }
+      ],
+      "note": "I owned the web layer, not the native architecture or payment SDK. This lowers the risk of a charge with no record; it is not an atomic or exactly-once guarantee.",
+      "color": "mint",
+      "setting": "india",
+      "where": "Kochi, India"
+    },
+    {
+      "id": "cerebtec",
+      "year": "2015",
+      "place": "Cerebtec Technologies · India",
+      "title": "A bank’s employee app",
+      "scope": "An app",
+      "summary": "Built a hybrid employee app for a leading bank on IBM MobileFirst, in JavaScript, HTML5 and CSS3, for Android and iOS.",
+      "color": "coral",
+      "setting": "india",
+      "where": "India"
+    },
+    {
+      "id": "saintgits",
+      "year": "2010",
+      "place": "Kerala, India",
+      "title": "B.Tech Computer Science",
+      "scope": "Foundations",
+      "summary": "Saintgits College of Engineering, Kerala. 2010 to 2014.",
+      "color": "sun",
+      "setting": "india",
+      "where": "Kerala, India"
+    }
+  ],
+  "labProjects": [
+    {
+      "name": "@jz92/ai-provider",
+      "blurb": "A provider-neutral LLM gateway on npm: environment-aware routing (Ollama locally, hosted models elsewhere), structured output with Zod, retries, a bounded cache, and typed lifecycle events for usage and cost.",
+      "tags": ["TypeScript", "Vercel AI SDK", "Zod", "npm"],
+      "href": "https://www.npmjs.com/package/@jz92/ai-provider"
+    },
+    {
+      "name": "ai-platform",
+      "blurb": "An Nx monorepo of eight AI packages — core contracts, provider, vector, retrieval, tools, agents, evals and telemetry. I directed the architecture, contracts and technical decisions and reviewed the implementation; AI generated a substantial share of the code.",
+      "tags": ["Nx", "RAG", "MongoDB Atlas", "Agents"],
+      "href": "https://github.com/jithinjohnzachariah92/ai-platform"
+    },
+    {
+      "name": "ai-video-editor",
+      "blurb": "A local-first creator studio that takes raw footage to a finished 4K video and a private upload for me to publish. I own the product and workflow; Claude wrote the code. Between 26 Nov and 17 Dec 2026 it produced 12 finished 4K videos from 16 projects (log-derived, self-reported, not audited).",
+      "tags": ["Claude Agent SDK", "Next.js", "ffmpeg"],
+      "href": "https://github.com/jithinjohnzachariah92/ai-video-editor"
+    },
+    {
+      "name": "NL2Mongo & Preference Parser",
+      "blurb": "Natural-language-to-MongoDB querying and a hardened preference parser, built on the platform packages and deployed live as a lab.",
+      "tags": ["Structured output", "MongoDB", "Vercel"]
+    }
+  ],
+  "skills": [
+    "TypeScript",
+    "Angular",
+    "React",
+    "Next.js",
+    "Node.js",
+    "GraphQL",
+    "RxJS",
+    "SSR / SSG / ISR",
+    "Nx monorepos",
+    "Playwright",
+    "Optimizely",
+    "Dynatrace",
+    "LLM gateways & RAG"
+  ]
+}
