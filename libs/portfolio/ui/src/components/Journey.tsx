@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { Station } from '../content/content';
 import styles from './Journey.module.css';
 import { IndiaScene, LondonScene, Stars } from './Scenes';
+import { useSidewaysGestures } from './useSidewaysGestures';
 
 type JourneyProps = { readonly stations: readonly Station[] };
 
 /**
- * `pinned`: the section sticks to the viewport and vertical scrolling moves the cards sideways.
+ * `pinned`: the section sticks to the viewport; scrolling down or swiping sideways moves the cards.
  * `native`: a plain horizontally scrollable row with scroll-snap. This is also the server-render /
  * no-JavaScript state, so the content is always reachable.
  */
@@ -17,7 +18,7 @@ type Mode = 'native' | 'pinned';
 /** Breathing room kept between the tallest card and the HUD / stage edges. */
 const SAFE_GAP_PX = 16;
 /** Extra room required to ENTER pinned mode, so a viewport hovering at the threshold can't flap. */
-const ENTER_SLACK_PX = 40;
+const ENTER_SLACK_PX = 24;
 
 const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
@@ -136,6 +137,8 @@ export const Journey = ({ stations }: JourneyProps) => {
     const items = Array.from(track.children) as HTMLElement[];
     const isPinned = mode === 'pinned';
     let travel = 0;
+    // Where the reader was at the last update: how far along, and how far below the journey's end.
+    let place = { entered: false, progress: 0, beyond: 0 };
 
     const nearestTo = (centerX: number) => {
       let best = 0;
@@ -168,6 +171,11 @@ export const Journey = ({ stations }: JourneyProps) => {
         const rect = root.getBoundingClientRect();
         const span = rect.height - stage.offsetHeight;
         progress = span > 0 ? clamp(-rect.top / span) : 0;
+        place = {
+          entered: rect.top < 0,
+          progress,
+          beyond: Math.max(0, -rect.top - span),
+        };
         root.style.setProperty('--x', `${-progress * travel}px`);
         // clientWidth excludes a classic scrollbar, unlike innerWidth.
         centerX = document.documentElement.clientWidth / 2;
@@ -184,8 +192,17 @@ export const Journey = ({ stations }: JourneyProps) => {
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
+    // A change in card width changes the section's height, so the same scroll position would now
+    // show a different card. Put the reader back where they were.
+    const keepPlace = () => {
+      const start = window.scrollY + root.getBoundingClientRect().top;
+      const top = start + place.progress * travel + place.beyond;
+      window.scrollTo({ top, behavior: 'instant' });
+    };
     const onGeometryChange = () => {
+      const before = travel;
       measure();
+      if (isPinned && place.entered && travel !== before) keepPlace();
       schedule();
     };
 
@@ -208,6 +225,13 @@ export const Journey = ({ stations }: JourneyProps) => {
       root.style.removeProperty('--x');
     };
   }, [mode]);
+
+  useSidewaysGestures({
+    enabled: mode === 'pinned',
+    rootRef,
+    stageRef,
+    trackRef,
+  });
 
   if (stations.length === 0) return null;
 

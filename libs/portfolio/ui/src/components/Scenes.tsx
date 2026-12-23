@@ -116,8 +116,8 @@ const FishingNet = ({
 );
 
 export const IndiaScene = ({ className }: SceneProps) => {
-  // Unique per instance (colons stripped so it is safe inside url(#…)).
-  const meshId = `${useId().replace(/:/g, '')}-mesh`;
+  // Unique per instance (reduced to plain ASCII so it is safe inside url(#…) whatever id format React uses).
+  const meshId = `scene${useId().replace(/[^A-Za-z0-9_-]/g, '')}-mesh`;
   return (
     <svg
       className={className}

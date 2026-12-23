@@ -213,7 +213,14 @@ test('server-side profile retrieval is dated 2025', () => {
 
 /* ---- the JSON loader rejects bad data with a message that names the field ---- */
 
-const clone = () => JSON.parse(JSON.stringify(raw)) as Record<string, any>;
+/** A copy of the content loose enough to break on purpose: any field may be changed or removed. */
+type Draft = {
+  profile: Record<string, unknown>;
+  stations: Record<string, unknown>[];
+  skills: unknown;
+};
+
+const clone = () => JSON.parse(JSON.stringify(raw)) as Draft;
 
 test('content.json parses and matches what the page exports', () => {
   const parsed = parseContent(raw);
@@ -246,4 +253,19 @@ test('the loader rejects missing or empty required text', () => {
   const notArray = clone();
   notArray.skills = 'TypeScript';
   assert.throws(() => parseContent(notArray), /skills must be an array/);
+});
+
+test('the loader rejects a misspelt field instead of silently dropping it', () => {
+  const typo = clone();
+  typo.stations[0].notes = 'a caveat that would vanish';
+  assert.throws(
+    () => parseContent(typo),
+    /stations\[0\]\.notes is not a known field/,
+  );
+});
+
+test('the loader rejects an empty journey', () => {
+  const empty = clone();
+  empty.stations = [];
+  assert.throws(() => parseContent(empty), /stations must not be empty/);
 });
