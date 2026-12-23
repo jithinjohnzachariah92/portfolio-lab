@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import raw from './content.json';
 import {
-  heroStats,
+  heroAt,
   labProjects,
   parseContent,
-  profile,
   scopes,
   skills,
   stations,
+  yearsSince,
 } from './content';
+
+const { profile, heroStats } = heroAt(new Date('2026-12-23T00:00:00Z'));
 
 /**
  * Guards for what may appear on a public page. These enforce the honesty/public-safety rules in
@@ -215,6 +217,7 @@ test('server-side profile retrieval is dated 2025', () => {
 
 /** A copy of the content loose enough to break on purpose: any field may be changed or removed. */
 type Draft = {
+  careerStart: unknown;
   profile: Record<string, unknown>;
   stations: Record<string, unknown>[];
   skills: unknown;
@@ -268,4 +271,30 @@ test('the loader rejects an empty journey', () => {
   const empty = clone();
   empty.stations = [];
   assert.throws(() => parseContent(empty), /stations must not be empty/);
+});
+
+test('years of experience follow the date, changing on the start month', () => {
+  const at = (iso: string) => yearsSince('2015-01', new Date(iso));
+  assert.equal(at('2026-12-31T23:59:59Z'), 11);
+  assert.equal(at('2027-01-01T00:00:00Z'), 12);
+  assert.equal(yearsSince('2015-06', new Date('2027-05-31T00:00:00Z')), 11);
+  assert.equal(yearsSince('2015-06', new Date('2027-06-01T00:00:00Z')), 12);
+});
+
+test('the hero shows the current years, with no placeholder left on the page', () => {
+  const next = heroAt(new Date('2027-01-01T00:00:00Z'));
+  assert.equal(heroStats[0].value, '11+');
+  assert.equal(next.heroStats[0].value, '12+');
+  assert.match(profile.subline, /^11\+ years in software/);
+  assert.match(next.profile.subline, /^12\+ years in software/);
+  assert.ok(!publicText.includes('{years}'));
+});
+
+test('the loader rejects a career start that is not a year and month', () => {
+  const bad = clone();
+  bad.careerStart = '2015';
+  assert.throws(
+    () => parseContent(bad),
+    /careerStart must be a year and month/,
+  );
 });

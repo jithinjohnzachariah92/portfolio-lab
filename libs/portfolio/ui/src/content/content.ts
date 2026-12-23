@@ -81,6 +81,8 @@ export type Profile = {
 };
 
 export type Content = {
+  /** First month in software, `YYYY-MM`. `{years}` in the hero text is counted from it. */
+  readonly careerStart: string;
   readonly profile: Profile;
   readonly heroStats: readonly Metric[];
   readonly stations: readonly Station[];
@@ -112,7 +114,10 @@ const asRecordOf = (
   const unknownKey = Object.keys(record).find((key) => !keys.includes(key));
   return unknownKey === undefined
     ? record
-    : fail(`${path}.${unknownKey}`, `is not a known field (${keys.join(', ')})`);
+    : fail(
+        `${path}.${unknownKey}`,
+        `is not a known field (${keys.join(', ')})`,
+      );
 };
 
 const asArray = (value: unknown, path: string): readonly unknown[] =>
@@ -134,6 +139,13 @@ const asOneOf = <T extends string>(
   typeof value === 'string' && (allowed as readonly string[]).includes(value)
     ? (value as T)
     : fail(path, `must be one of: ${allowed.join(', ')}`);
+
+const asYearMonth = (value: unknown, path: string): string => {
+  const text = asString(value, path);
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(text)
+    ? text
+    : fail(path, 'must be a year and month like 2015-01');
+};
 
 const parseMetric = (value: unknown, path: string): Metric => {
   const record = asRecordOf(value, ['value', 'label'], path);
@@ -240,12 +252,20 @@ const parseProfile = (value: unknown, path: string): Profile => {
 export const parseContent = (input: unknown): Content => {
   const root = asRecordOf(
     input,
-    ['profile', 'heroStats', 'stations', 'labProjects', 'skills'],
+    [
+      'careerStart',
+      'profile',
+      'heroStats',
+      'stations',
+      'labProjects',
+      'skills',
+    ],
     'root',
   );
   const stationList = asArray(root.stations, 'stations');
   if (stationList.length === 0) fail('stations', 'must not be empty');
   return {
+    careerStart: asYearMonth(root.careerStart, 'careerStart'),
     profile: parseProfile(root.profile, 'profile'),
     heroStats: asArray(root.heroStats, 'heroStats').map((stat, i) =>
       parseMetric(stat, `heroStats[${i}]`),
@@ -267,4 +287,25 @@ export const parseContent = (input: unknown): Content => {
 // Parsed once at module load: a bad edit fails `next build` (and the tests), never a visitor.
 const content = parseContent(raw);
 
-export const { profile, heroStats, stations, labProjects, skills } = content;
+export const { stations, labProjects, skills } = content;
+
+/** Whole years completed between a `YYYY-MM` month and `now` (UTC, so every server agrees). */
+export const yearsSince = (start: string, now: Date): number => {
+  const [year, month] = start.split('-').map(Number);
+  const months =
+    (now.getUTCFullYear() - year) * 12 + (now.getUTCMonth() + 1 - month);
+  return Math.floor(months / 12);
+};
+
+/** The hero content as it reads on a given date, with `{years}` filled in. */
+export const heroAt = (now: Date): Pick<Content, 'profile' | 'heroStats'> => {
+  const years = String(yearsSince(content.careerStart, now));
+  const fill = (text: string) => text.replaceAll('{years}', years);
+  return {
+    profile: { ...content.profile, subline: fill(content.profile.subline) },
+    heroStats: content.heroStats.map((stat) => ({
+      ...stat,
+      value: fill(stat.value),
+    })),
+  };
+};

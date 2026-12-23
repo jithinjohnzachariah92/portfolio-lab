@@ -1,4 +1,4 @@
 export {
   default as PortfolioPage,
-  metadata as portfolioMetadata,
+  generateMetadata as generatePortfolioMetadata,
 } from './pages/PortfolioPage';

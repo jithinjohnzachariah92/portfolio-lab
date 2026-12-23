@@ -1,10 +1,11 @@
 {
+  "careerStart": "2015-01",
   "profile": {
     "name": "Jithin John Zachariah",
     "firstName": "Jithin",
     "headline": "Senior Software Engineer",
     "tagline": "Making customer and payment journeys reliable.",
-    "subline": "Eleven years in software across banking and retail — now TypeScript, React and Next.js at scale, plus applied AI infrastructure on the side.",
+    "subline": "{years}+ years in software across banking and retail — now TypeScript, React and Next.js at scale, plus applied AI infrastructure on the side.",
     "location": "Based in the UK · working in London",
     "recognition": "Recognised by TCS with a Contextual Master award, March 2024.",
     "links": {
@@ -15,7 +16,7 @@
   },
   "heroStats": [
     {
-      "value": "11",
+      "value": "{years}+",
       "label": "years in software"
     },
     {

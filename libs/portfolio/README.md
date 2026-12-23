@@ -84,6 +84,10 @@ missing, empty or misspelt field, a non-array list, no stations) throws an error
 `content.json: stations[2].scope must be one of: …`, so it fails `next build` and the tests rather
 than reaching a visitor. The JSON is bundled at build time, so changing it needs a rebuild; there is
 no runtime file or network read. Things JSON cannot say in a comment:
+- `careerStart` (`YYYY-MM`) drives years of experience: `{years}` in `profile.subline` and in hero
+  stat values becomes the whole years completed since then. The `/` route regenerates daily
+  (`revalidate` in `src/app/page.tsx`), so the number moves on without a deploy; the first visit
+  after a day passes can still get the previous copy.
 - `stations` is in display order, latest first, oldest last; the journey, backdrop and HUD follow it.
 - `where` is where I was based at the time, not necessarily where the employer or client is.
 - The `incident` station is undated in the vault, so its `year` is a label, not a date, and its
@@ -95,7 +99,8 @@ no runtime file or network read. Things JSON cannot say in a comment:
 libs/portfolio/
 ├── project.json
 └── ui/src/
-    ├── index.ts                         # public API: PortfolioPage, portfolioMetadata
+    ├── index.ts                         # public API: PortfolioPage, generatePortfolioMetadata
+    ├── assets/avatar.jpg               # portrait: no EXIF, GPS or XMP; may carry C2PA content credentials
     ├── content/content.json             # the content (the only file most edits touch)
     ├── content/content.ts               # types + validation + loader (exports the typed content)
     ├── content/content.test.ts          # guards for public-safety and honesty rules
@@ -219,7 +224,6 @@ guard test becomes part of CI.
   there are no component or browser tests committed. The page was verified by type-check, lint,
   the content guards above, a production build, and an ad-hoc browser smoke check (desktop and
   phone widths, no-JS, reduced motion) that is not part of the repo.
-- "Eleven years" is time-sensitive and needs updating as time passes.
 - `/` previously showed the lab index; anything linking to it as "the demos page" should point to
   `/lab`.
 - Figures are self-reported and sourced from a private career document; they are not independently
