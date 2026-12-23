@@ -80,7 +80,7 @@ year label is "In production" and its position in the list implies no date.
 
 `content.json` holds the words and figures; `content.ts` holds the types and `parseContent`, which
 checks the file once when the module loads. A bad edit (an unknown `scope`, `setting` or `color`, a
-missing or empty field, a non-array list) throws an error naming the field, for example
+missing, empty or misspelt field, a non-array list, no stations) throws an error naming the field, for example
 `content.json: stations[2].scope must be one of: …`, so it fails `next build` and the tests rather
 than reaching a visitor. The JSON is bundled at build time, so changing it needs a rebuild; there is
 no runtime file or network read. Things JSON cannot say in a comment:
@@ -101,7 +101,11 @@ libs/portfolio/
     ├── content/content.test.ts          # guards for public-safety and honesty rules
     ├── components/
     │   ├── Journey.tsx                  # client component: modes, position, active station
-    │   └── Journey.module.css
+    │   ├── Journey.module.css
+    │   ├── useSidewaysGestures.ts       # pinned mode: trackpad and swipe -> page scroll
+    │   ├── Scenes.tsx                   # Kochi, London and star silhouettes (decorative SVG)
+    │   ├── CompactHeader.tsx            # client component: the slim bar after the hero
+    │   └── CompactHeader.module.css
     └── pages/
         ├── PortfolioPage.tsx            # server component, composes the sections
         └── PortfolioPage.module.css     # design tokens live on .page
@@ -112,13 +116,21 @@ Route wrappers (no logic): `src/app/page.tsx` → `@portfolio/ui`; the old index
 
 ## Behaviour and design decisions
 
-- **Server component by default.** Only `Journey` is a client component, because it needs scroll
-  and resize observation.
+- **Server component by default.** Only `Journey` (scroll and resize observation) and
+  `CompactHeader` (an `IntersectionObserver`) are client components.
 - **Two scroll modes, one markup.** `pinned`: the section sticks to the viewport and vertical
   scrolling moves the cards sideways (1px of scroll is 1px of travel). `native`: an ordinary
   horizontally scrollable row with scroll-snap. `native` is the server-render and no-JavaScript
   state, so the content is always reachable; `pinned` is only used when motion is allowed **and** the
   tallest card plus the HUD fits the viewport, otherwise cards would be clipped on short screens.
+- **Sideways gestures in pinned mode.** Nothing scrolls horizontally when pinned, so a trackpad,
+  Shift+wheel or touch swipe is translated into the page scroll that already drives the cards (one
+  source of position). It stops at the first and last card; at either end the browser's own gesture,
+  such as swipe to go back, still works. A touch swipe settles on the nearest card. Vertical panning
+  and pinch-zoom stay with the browser, and while the page is zoomed in every gesture does, so an
+  enlarged card can be panned in any direction. See `useSidewaysGestures.ts`.
+- **Card width follows the window's shape.** On wide but short windows (a laptop minus the browser's
+  bars) cards are wider, so they are shorter and pinned mode still fits.
 - **The backdrop follows content, not scroll position.** The station nearest the centre of the
   screen decides `data-setting` (`india` or `london`, from `content.json`), so reordering or adding
   stations can't desynchronise it. Two backdrop layers cross-fade (sunset and sun, to night sky and
@@ -138,10 +150,11 @@ Route wrappers (no logic): `src/app/page.tsx` → `@portfolio/ui`; the old index
   the Thames, stars). They are decorative (`aria-hidden`), coloured from CSS, cross-fade with the
   backdrop and drift slightly with scroll progress. Not traced from any photo or artwork.
 - **Mode changes are conservative.** The fit check measures the real stage (a `100svh` probe) and the
-  real HUD height instead of assuming a budget, with hysteresis (needs 40px spare to enter pinned,
+  real HUD height instead of assuming a budget, with hysteresis (needs 24px spare to enter pinned,
   any shortfall to leave). The mode only flips while the section is still below the viewport, so the
-  page height never changes under a reader; a reduced-motion toggle is the one forced exception.
-  Pinned height is re-measured on resize and when the track resizes.
+  layout never switches under a reader; a reduced-motion toggle is the one forced exception.
+  Pinned height is re-measured on resize and when the track resizes; if the cards changed width, the
+  scroll position is moved with it so the reader stays on the same card.
 - **Focus.** The native scroller shows a ring in the setting colour (cream on London) drawn inside the
   stage; the stage uses `overflow: clip` so find-in-page or focus cannot scroll it.
 - **`where`** is where I was based at the time, not the employer's or client's location.
@@ -206,7 +219,7 @@ guard test becomes part of CI.
   there are no component or browser tests committed. The page was verified by type-check, lint,
   the content guards above, a production build, and an ad-hoc browser smoke check (desktop and
   phone widths, no-JS, reduced motion) that is not part of the repo.
-- "Eleven years" and the final "Next" station are time-sensitive and need updating as time passes.
+- "Eleven years" is time-sensitive and needs updating as time passes.
 - `/` previously showed the lab index; anything linking to it as "the demos page" should point to
   `/lab`.
 - Figures are self-reported and sourced from a private career document; they are not independently

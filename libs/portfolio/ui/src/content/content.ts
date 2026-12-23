@@ -99,6 +99,22 @@ const asRecord = (value: unknown, path: string): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : fail(path, 'must be an object');
 
+/**
+ * An object with no keys beyond `keys`. A misspelt optional field would otherwise vanish silently,
+ * and the `note` field is where a station's caveats live.
+ */
+const asRecordOf = (
+  value: unknown,
+  keys: readonly string[],
+  path: string,
+): Record<string, unknown> => {
+  const record = asRecord(value, path);
+  const unknownKey = Object.keys(record).find((key) => !keys.includes(key));
+  return unknownKey === undefined
+    ? record
+    : fail(`${path}.${unknownKey}`, `is not a known field (${keys.join(', ')})`);
+};
+
 const asArray = (value: unknown, path: string): readonly unknown[] =>
   Array.isArray(value) ? value : fail(path, 'must be an array');
 
@@ -120,7 +136,7 @@ const asOneOf = <T extends string>(
     : fail(path, `must be one of: ${allowed.join(', ')}`);
 
 const parseMetric = (value: unknown, path: string): Metric => {
-  const record = asRecord(value, path);
+  const record = asRecordOf(value, ['value', 'label'], path);
   return {
     value: asString(record.value, `${path}.value`),
     label: asString(record.label, `${path}.label`),
@@ -128,7 +144,23 @@ const parseMetric = (value: unknown, path: string): Metric => {
 };
 
 const parseStation = (value: unknown, path: string): Station => {
-  const record = asRecord(value, path);
+  const record = asRecordOf(
+    value,
+    [
+      'id',
+      'year',
+      'place',
+      'title',
+      'scope',
+      'summary',
+      'metrics',
+      'note',
+      'color',
+      'setting',
+      'where',
+    ],
+    path,
+  );
   const metrics =
     record.metrics === undefined
       ? undefined
@@ -153,7 +185,7 @@ const parseStation = (value: unknown, path: string): Station => {
 };
 
 const parseProject = (value: unknown, path: string): Project => {
-  const record = asRecord(value, path);
+  const record = asRecordOf(value, ['name', 'blurb', 'tags', 'href'], path);
   const href = asOptionalString(record.href, `${path}.href`);
   return {
     name: asString(record.name, `${path}.name`),
@@ -166,8 +198,25 @@ const parseProject = (value: unknown, path: string): Project => {
 };
 
 const parseProfile = (value: unknown, path: string): Profile => {
-  const record = asRecord(value, path);
-  const links = asRecord(record.links, `${path}.links`);
+  const record = asRecordOf(
+    value,
+    [
+      'name',
+      'firstName',
+      'headline',
+      'tagline',
+      'subline',
+      'location',
+      'recognition',
+      'links',
+    ],
+    path,
+  );
+  const links = asRecordOf(
+    record.links,
+    ['github', 'linkedin', 'npm'],
+    `${path}.links`,
+  );
   return {
     name: asString(record.name, `${path}.name`),
     firstName: asString(record.firstName, `${path}.firstName`),
@@ -189,13 +238,19 @@ const parseProfile = (value: unknown, path: string): Profile => {
  * Exported so tests can prove that bad data is rejected.
  */
 export const parseContent = (input: unknown): Content => {
-  const root = asRecord(input, 'root');
+  const root = asRecordOf(
+    input,
+    ['profile', 'heroStats', 'stations', 'labProjects', 'skills'],
+    'root',
+  );
+  const stationList = asArray(root.stations, 'stations');
+  if (stationList.length === 0) fail('stations', 'must not be empty');
   return {
     profile: parseProfile(root.profile, 'profile'),
     heroStats: asArray(root.heroStats, 'heroStats').map((stat, i) =>
       parseMetric(stat, `heroStats[${i}]`),
     ),
-    stations: asArray(root.stations, 'stations').map((station, i) =>
+    stations: stationList.map((station, i) =>
       parseStation(station, `stations[${i}]`),
     ),
     labProjects: asArray(root.labProjects, 'labProjects').map((project, i) =>
