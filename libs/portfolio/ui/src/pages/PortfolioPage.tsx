@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
+import avatar from '../assets/avatar.jpg';
 import { CompactHeader } from '../components/CompactHeader';
 import { Journey } from '../components/Journey';
 import { heroAt, labProjects, skills, stations } from '../content/content';
@@ -20,6 +22,7 @@ const PortfolioPage = () => {
         <CompactHeader
           name={profile.name}
           role={profile.headline}
+          avatar={avatar}
           items={[
             { label: 'Journey', href: '#journey' },
             { label: 'Applied AI', href: '#lab' },
@@ -27,9 +30,19 @@ const PortfolioPage = () => {
             { label: 'Contact', href: '#contact' },
           ]}
         />
-        <p className={styles.eyebrow}>
-          {profile.name} · {profile.headline}
-        </p>
+        <div className={styles.intro}>
+          <Image
+            className={styles.portrait}
+            src={avatar}
+            alt={`Portrait of ${profile.name}`}
+            width={80}
+            height={80}
+            priority
+          />
+          <p className={styles.eyebrow}>
+            {profile.name} · {profile.headline}
+          </p>
+        </div>
         <h1 className={styles.heroTitle}>
           <span className={styles.highlight}>{profile.tagline}</span>
         </h1>

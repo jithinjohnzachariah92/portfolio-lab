@@ -28,9 +28,25 @@
 
 .brand {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
   text-decoration: none;
   line-height: 1.15;
+  min-width: 0;
+}
+
+/* About as tall as the two lines of text, so the bar stays slim. */
+.avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--cream);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -41,7 +57,7 @@
   letter-spacing: -0.01em;
 }
 
-.brand span {
+.role {
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -75,8 +91,16 @@
 }
 
 @media (max-width: 699px) {
-  .brand span,
+  .role,
   .nav a:not(:first-child):not(:last-child) {
+    display: none;
+  }
+}
+
+/* Smallest phones: without this the name wraps to three lines and the bar outgrows the 5rem that
+   anchors and focused links leave for it. */
+@media (max-width: 359px) {
+  .avatar {
     display: none;
   }
 }

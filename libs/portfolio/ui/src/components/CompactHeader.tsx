@@ -1,5 +1,6 @@
 'use client';
 
+import Image, { type StaticImageData } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import styles from './CompactHeader.module.css';
 
@@ -8,6 +9,7 @@ export type CompactNavItem = { readonly label: string; readonly href: string };
 type CompactHeaderProps = {
   readonly name: string;
   readonly role: string;
+  readonly avatar: StaticImageData;
   readonly items: readonly CompactNavItem[];
 };
 
@@ -17,7 +19,12 @@ type CompactHeaderProps = {
  * parent: no scroll listener, no layout reads. Hidden it is `visibility: hidden`, so its links
  * are neither focusable nor announced; with no JavaScript it simply never appears.
  */
-export const CompactHeader = ({ name, role, items }: CompactHeaderProps) => {
+export const CompactHeader = ({
+  name,
+  role,
+  avatar,
+  items,
+}: CompactHeaderProps) => {
   const barRef = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -36,8 +43,19 @@ export const CompactHeader = ({ name, role, items }: CompactHeaderProps) => {
   return (
     <div className={styles.bar} data-collapsed={collapsed} ref={barRef}>
       <a className={styles.brand} href="#top">
-        <strong>{name}</strong>
-        <span>{role}</span>
+        {/* Decorative here: the name is right beside it. */}
+        <Image
+          className={styles.avatar}
+          src={avatar}
+          alt=""
+          width={34}
+          height={34}
+          loading="eager"
+        />
+        <span className={styles.who}>
+          <strong>{name}</strong>
+          <span className={styles.role}>{role}</span>
+        </span>
       </a>
       <nav className={styles.nav} aria-label="Sections">
         {items.map((item) => (

@@ -100,6 +100,7 @@ libs/portfolio/
 ├── project.json
 └── ui/src/
     ├── index.ts                         # public API: PortfolioPage, generatePortfolioMetadata
+    ├── assets/avatar.jpg               # portrait: no EXIF, GPS or XMP; may carry C2PA content credentials
     ├── content/content.json             # the content (the only file most edits touch)
     ├── content/content.ts               # types + validation + loader (exports the typed content)
     ├── content/content.test.ts          # guards for public-safety and honesty rules

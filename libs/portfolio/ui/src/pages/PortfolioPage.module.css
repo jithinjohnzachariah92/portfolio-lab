@@ -70,6 +70,22 @@
   position: relative;
 }
 
+.intro {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.portrait {
+  flex: none;
+  width: clamp(64px, 6vw, 80px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--sun);
+}
+
 .eyebrow {
   margin: 0;
   font-weight: 700;
