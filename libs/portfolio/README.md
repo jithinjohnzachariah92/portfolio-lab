@@ -123,8 +123,8 @@ Route wrappers (no logic): `src/app/page.tsx` → `@portfolio/ui`; the old index
 
 - **Server component by default.** Only `Journey` (scroll and resize observation) and
   `CompactHeader` (an `IntersectionObserver`) are client components.
-- **Two scroll modes, one markup.** `pinned`: the section sticks to the viewport and vertical
-  scrolling moves the cards sideways (1px of scroll is 1px of travel). `native`: an ordinary
+- **Two scroll modes, one markup.** `pinned`: the section sticks to the viewport and vertical scrolling
+  turns a ring of cards. `native`: an ordinary
   horizontally scrollable row with scroll-snap. `native` is the server-render and no-JavaScript
   state, so the content is always reachable; `pinned` is only used when motion is allowed **and** the
   tallest card plus the HUD fits the viewport, otherwise cards would be clipped on short screens.
@@ -138,9 +138,16 @@ Route wrappers (no logic): `src/app/page.tsx` → `@portfolio/ui`; the old index
   bars) cards are wider, so they are shorter and pinned mode still fits.
 - **The backdrop follows content, not scroll position.** The station nearest the centre of the
   screen decides `data-setting` (`india` or `london`, from `content.json`), so reordering or adding
-  stations can't desynchronise it. Two backdrop layers cross-fade (sunset and sun, to night sky and
-  moon). The track is padded so the first and last cards can sit exactly centred; every station is
-  centred precisely when its tick meets the progress meter.
+  stations can't desynchronise it. In the native row the two places cross-fade; on the ring they
+  revolve (below). The row is padded so the first and last cards can sit exactly centred; every
+  station is centred, or at the front, precisely when its tick meets the progress meter.
+- **The ring.** In pinned mode the cards stand on a 3D ring (CSS transforms, no library): one card's
+  width of scroll or swipe turns it by one card. The ring slows as each card
+  comes to the front and never stops responding; it also glides after the scroll position (`GLIDE_MS`
+  in `Journey.tsx`), so a stepped mouse wheel still turns it smoothly. A card exactly at the front has
+  no transform left, so its text is flat and sharp. The scenery stands on a wider ring: London (moon, stars, skyline) swings away as Kochi (sun,
+  nets, palms) comes round, following the scroll position
+  between the two stations.
 - **Collapsing header.** `CompactHeader` is a slim fixed bar that slides in once the hero has scrolled
   off the top and out again when you return. It sits inside the hero's `<header>` (still one banner
   landmark) and is driven by an `IntersectionObserver` on that hero: no scroll listener. Hidden it is
@@ -152,13 +159,13 @@ Route wrappers (no logic): `src/app/page.tsx` → `@portfolio/ui`; the old index
   follow problem, the call I made, the trade-off, then evidence.
 - **Scenes.** `Scenes.tsx` holds original minimal silhouettes: Kochi (Chinese fishing nets, palms,
   a boat, backwater) and London (Elizabeth Tower, London Eye, Tower Bridge, the Shard, the Gherkin,
-  the Thames, stars). They are decorative (`aria-hidden`), coloured from CSS, cross-fade with the
-  backdrop and drift slightly with scroll progress. Not traced from any photo or artwork.
+  the Thames, stars). They are decorative (`aria-hidden`), coloured from CSS and, in the
+  native row, drift slightly with scroll progress. Not traced from any photo or artwork.
 - **Mode changes are conservative.** The fit check measures the real stage (a `100svh` probe) and the
   real HUD height instead of assuming a budget, with hysteresis (needs 24px spare to enter pinned,
   any shortfall to leave). The mode only flips while the section is still below the viewport, so the
   layout never switches under a reader; a reduced-motion toggle is the one forced exception.
-  Pinned height is re-measured on resize and when the track resizes; if the cards changed width, the
+  Both are re-measured on resize and when a card changes size (a late font, larger text); if the cards changed width, the
   scroll position is moved with it so the reader stays on the same card.
 - **Focus.** The native scroller shows a ring in the setting colour (cream on London) drawn inside the
   stage; the stage uses `overflow: clip` so find-in-page or focus cannot scroll it.
@@ -168,11 +175,14 @@ Route wrappers (no logic): `src/app/page.tsx` → `@portfolio/ui`; the old index
   `html { scroll-behavior: smooth }` site-wide, so the "Follow the journey" anchor still scrolls
   smoothly; that file is outside this feature and was not changed. The preference is also watched
   live, so toggling it switches mode.
-- **Print.** Pinning and the HUD are screen-only; printing or saving as PDF lays the cards out as a
+- **Print.** The ring, backdrop and HUD are screen-only; printing or saving as PDF lays the cards out as a
   flowing grid.
 - **Scroll cost.** One passive listener on the active scroller, throttled with
-  `requestAnimationFrame`, writing two CSS custom properties (`--x`, `--progress`). React state
-  changes only when the active station changes (about ten times per pass), never per frame.
+  `requestAnimationFrame`, plus a few more frames while the ring is still catching up. Each value is
+  written on the one element that uses it and registered as non-inheriting (`@property`), and the
+  cards and scenery only change transform and opacity, so scrolling neither lays them out nor redraws
+  them. React state changes only when the active station changes (about ten times per pass), never per
+  frame.
 - **No new dependencies, no global CSS.** CSS Modules only; fonts come from the root layout
   (`--font-geist-sans`).
 - **Accessibility.** Real landmarks (`header` and `footer` sit outside `main`, so they expose
@@ -215,7 +225,9 @@ guard test becomes part of CI.
   cannot flip without moving the page under them. The flip is deferred until the section is below
   the viewport again, and meanwhile a card taller than the stage scrolls inside itself.
 - Hydration changes the section height (about 750px server-rendered, about five screens once
-  pinned), so scroll restoration or a `#journey` deep link can land slightly off on first load.
+  pinned). Opening a link to a section below the journey scrolls there again once pinned. A
+  scroll position the browser restores on reload is left alone and can be off, as the page was still
+  short when it was restored.
 - Pinned mode is roughly five screens of vertical scrolling with no skip control (End and Page Down
   still work). The HUD sits on a soft scrim so its label stays readable over the silhouettes. The crossfade is 0.9s, so contrast is transiently lower mid-fade (meter and ticks fade with it); it is instant
   under reduced motion.
