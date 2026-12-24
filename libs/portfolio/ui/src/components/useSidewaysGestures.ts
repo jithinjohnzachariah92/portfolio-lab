@@ -31,7 +31,7 @@ type Options = {
   readonly rootRef: RefObject<HTMLElement | null>;
   /** The sticky, viewport-sized element that receives the gestures. */
   readonly stageRef: RefObject<HTMLElement | null>;
-  /** The row whose children are the cards. */
+  /** The list whose children are the cards. */
   readonly trackRef: RefObject<HTMLElement | null>;
 };
 
@@ -123,13 +123,15 @@ export const useSidewaysGestures = ({
       // Not pinned yet, or already past: the page is between sections, so leave it there.
       if (from < start - EPSILON_PX || from > end + EPSILON_PX) return;
       const projected = from + velocity * FLICK_PROJECTION_MS;
-      const items = Array.from(track.children) as HTMLElement[];
-      const nearest = items
-        .map((item) => start + item.offsetLeft - items[0].offsetLeft)
-        .reduce((best, stop) =>
-          Math.abs(stop - projected) < Math.abs(best - projected) ? stop : best,
-        );
-      window.scrollTo({ top: nearest, behavior: 'smooth' });
+      // The cards' stops are evenly spaced between the first and the last.
+      const lastIndex = track.children.length - 1;
+      if (lastIndex < 1) return;
+      const step = (end - start) / lastIndex;
+      const nearest = Math.min(
+        lastIndex,
+        Math.max(0, Math.round((projected - start) / step)),
+      );
+      window.scrollTo({ top: start + nearest * step, behavior: 'smooth' });
     };
 
     // Ends the current swipe. An interrupted one still comes to rest on a card.

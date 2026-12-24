@@ -215,8 +215,11 @@
 
 /* ---------- Lab ---------- */
 
+/* The colour runs edge to edge; the side padding keeps the content in the same 76rem column as every
+   other section, whatever kind of element it is. */
 .lab {
   max-width: none;
+  padding-inline: max(1.25rem, calc((100% - 76rem) / 2 + 1.25rem));
   background: var(--ink);
   color: var(--cream);
 }
@@ -228,12 +231,6 @@
 
 .page .lab .labCard :focus-visible {
   outline-color: var(--ink);
-}
-
-.lab > * {
-  max-width: 72rem;
-  margin-left: auto;
-  margin-right: auto;
 }
 
 .labGrid {

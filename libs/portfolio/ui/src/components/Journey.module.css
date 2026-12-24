@@ -3,12 +3,25 @@
 
    Two modes, chosen in Journey.tsx and exposed as data-mode:
    - native (default, also no-JS / reduced motion / short screens): a swipeable row with scroll-snap.
-   - pinned: the section sticks to the viewport and vertical scroll moves the track sideways.
-   data-setting (india | london) follows the station nearest the centre and drives the backdrop. */
+   - pinned: the section sticks to the viewport and vertical scroll turns a ring of cards.
+   data-setting (india | london) follows the station at the centre or front and drives the backdrop. */
+
+/* Written every frame in pinned mode, on the element that uses them. Not inheriting them keeps each
+   write from restyling everything inside that element. */
+@property --ring-turn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ring-show {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
 
 .journey {
   --progress: 0;
-  --x: 0px;
   --fg: var(--ink);
   --fade: 0.9s;
   /* Card width. The track is padded so the first and last cards can sit exactly centred. */
@@ -26,8 +39,6 @@
   /* `clip` also stops find-in-page / focus from scrolling the stage; `hidden` is the fallback. */
   overflow: clip;
   padding: 4rem 0 7rem;
-  color: var(--fg);
-  transition: color var(--fade) ease;
 }
 
 /* ---------- Backdrop ---------- */
@@ -61,18 +72,31 @@
   opacity: 1;
 }
 
-/* Stars appear with the London night. */
-.stars {
-  fill: #e9eeff;
+/* Everything that belongs to one place: its sun or moon, silhouettes and name. One is in view at a
+   time; in pinned mode they swap by revolving (see "Ring" below). */
+.world {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--fade) ease;
+}
+
+.worldLondon,
+.journey[data-setting='london'] .worldIndia {
   opacity: 0;
 }
 
-.journey[data-setting='london'] .stars {
+.journey[data-setting='london'] .worldLondon {
   opacity: 1;
 }
 
-/* Minimal silhouette scenes (Scenes.tsx). Wider than the stage and nudged by progress, so the
-   skyline drifts slowly as the journey moves. */
+.stars {
+  position: absolute;
+  inset: 0;
+  fill: #e9eeff;
+}
+
+/* Minimal silhouette scenes (Scenes.tsx). In the native row they are wider than the stage and nudged
+   by progress, so the skyline drifts slowly as the journey moves. */
 .scene {
   position: absolute;
   left: 0;
@@ -80,7 +104,6 @@
   width: 112%;
   height: clamp(160px, 38%, 400px);
   transform: translate3d(calc(var(--progress) * -10%), 0, 0);
-  transition: opacity var(--fade) ease;
 }
 
 .sceneIndia {
@@ -89,15 +112,6 @@
 
 .sceneLondon {
   color: rgba(6, 9, 28, 0.78);
-  opacity: 0;
-}
-
-.journey[data-setting='london'] .sceneIndia {
-  opacity: 0;
-}
-
-.journey[data-setting='london'] .sceneLondon {
-  opacity: 1;
 }
 
 /* Hidden probe that is exactly one stage tall (100svh), so JS measures the real unit. */
@@ -112,7 +126,7 @@
   pointer-events: none;
 }
 
-/* Sun in India, moon in London: one disc that changes colour and sets/rises. */
+/* Sun in India, moon in London. */
 .orb {
   position: absolute;
   top: 9%;
@@ -120,29 +134,24 @@
   width: clamp(90px, 14vw, 190px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #fff3c4;
-  box-shadow: 0 0 80px 30px rgba(255, 244, 196, 0.65);
-  transition:
-    background var(--fade) ease,
-    box-shadow var(--fade) ease,
-    transform var(--fade) ease;
 }
 
-.journey[data-setting='london'] .orb {
+.sun {
+  background: #fff3c4;
+  box-shadow: 0 0 80px 30px rgba(255, 244, 196, 0.65);
+}
+
+.moon {
   background: #e9eeff;
   box-shadow:
     inset -22px -10px 0 rgba(15, 21, 53, 0.28),
     0 0 60px 18px rgba(190, 206, 255, 0.35);
-  transform: translateY(-6%);
 }
 
 .watermark {
-  display: flex;
-  align-items: flex-end;
+  position: absolute;
   left: 3vw;
-  right: auto;
   bottom: 12%;
-  top: auto;
   font-family: var(--display);
   font-weight: 900;
   font-size: clamp(5rem, 22vw, 20rem);
@@ -158,15 +167,6 @@
 
 .wmLondon {
   color: rgba(233, 238, 255, 0.1);
-  opacity: 0;
-}
-
-.journey[data-setting='london'] .wmIndia {
-  opacity: 0;
-}
-
-.journey[data-setting='london'] .wmLondon {
-  opacity: 1;
 }
 
 /* ---------- Scroller (native mode) ---------- */
@@ -236,14 +236,79 @@
   position: absolute;
   inset: 0;
   overflow: visible;
-  display: flex;
-  align-items: center;
   padding: 0;
+  perspective: calc(var(--card) * 2.6);
 }
 
+/* ---------- Ring (pinned mode) ---------- */
+
+/* The cards stand on a ring that turns about an upright axis behind the front card. Every card
+   shares one grid cell; `--ring-turn` (set per card in Journey.tsx) is how many cards it is from the
+   front. At 0 the transform cancels out exactly, so the text being read is flat and sharp. */
 .journey[data-mode='pinned'] .track {
-  transform: translate3d(var(--x), 0, 0);
-  will-change: transform;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  transform-style: preserve-3d;
+}
+
+.journey[data-mode='pinned'] .station {
+  /* wide enough that a neighbour's near edge stays behind the front card and clear of it */
+  --radius: calc(var(--card) * 1.5);
+  grid-area: 1 / 1;
+  opacity: var(--ring-show, 1);
+  transform: translateZ(calc(var(--radius) * -1))
+    rotateY(calc(var(--ring-turn, 0) * 42deg)) translateZ(var(--radius));
+  will-change: transform, opacity;
+}
+
+/* The scenery stands on a wider ring and turns with the cards when the next one is set in the other
+   place: `--ring-turn` is 0 in view, -1 gone, 1 still to come. The vanishing point is on the ground,
+   so the waterline stays put while the skyline swings away. */
+.journey[data-mode='pinned'] .backdrop {
+  perspective: 110vw;
+  perspective-origin: 50% 100%;
+}
+
+.journey[data-mode='pinned'] .world {
+  --radius: 70vw;
+  opacity: var(--ring-show, 1);
+  transform: translateZ(calc(var(--radius) * -1))
+    rotateY(calc(var(--ring-turn, 0) * 75deg)) translateZ(var(--radius));
+  will-change: transform, opacity;
+}
+
+.journey[data-mode='pinned'] .india {
+  opacity: 1;
+}
+
+.journey[data-mode='pinned'] .london {
+  opacity: var(--ring-show, 1);
+  will-change: opacity;
+}
+
+/* Nothing inside a place moves by itself here, so it is drawn once and then only turned. The skyline
+   runs past both sides of the stage and fades out there, so no cut edge shows mid-turn. */
+.journey[data-mode='pinned'] .scene {
+  left: -12%;
+  width: 124%;
+  height: clamp(177px, 42%, 443px);
+  transform: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 9.6%,
+    #000 90.4%,
+    transparent
+  );
+}
+
+/* These follow the scroll position itself, so a timed fade would only lag behind it. */
+.journey[data-mode='pinned'] .world,
+.journey[data-mode='pinned'] .layer {
+  transition: none;
 }
 
 /* Safety net: if a card ever exceeds the stage (e.g. the viewport shrank while inside the section),
@@ -372,6 +437,8 @@
   gap: 0.7rem;
   pointer-events: none;
   isolation: isolate;
+  color: var(--fg);
+  transition: color var(--fade) ease;
 }
 
 /* A soft scrim keeps the label readable over the silhouettes (boat, water). One layer per setting
@@ -426,9 +493,8 @@
 
 .meterFill {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--progress) * 100%);
-  border-radius: 6px;
+  inset: 0;
+  clip-path: inset(0 calc((1 - var(--progress)) * 100%) 0 0 round 6px);
   background: var(--fg);
   transition: background var(--fade) ease;
 }
@@ -478,8 +544,7 @@
 @media (prefers-reduced-motion: reduce) {
   .stage,
   .layer,
-  .orb,
-  .scene,
+  .world,
   .meter,
   .meterFill,
   .hud::before,
@@ -493,7 +558,7 @@
   }
 }
 
-/* Printing or saving as PDF: no pinned scroller, lay the cards out as a flowing grid. */
+/* Printing or saving as PDF: no scroller, ring or backdrop, just the cards as a flowing grid. */
 @media print {
   .journey {
     height: auto !important;
@@ -514,15 +579,20 @@
 
   .track,
   .journey[data-mode='pinned'] .track {
-    transform: none;
+    display: flex;
     width: auto;
+    height: auto;
     flex-wrap: wrap;
     padding: 0 1rem;
   }
 
+  .journey[data-mode='pinned'] .station {
+    opacity: 1;
+    transform: none;
+  }
+
   .hud,
-  .scene,
-  .stars {
+  .backdrop {
     display: none;
   }
 }

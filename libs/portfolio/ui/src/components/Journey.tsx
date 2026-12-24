@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Station } from '../content/content';
+import type { Setting, Station } from '../content/content';
 import styles from './Journey.module.css';
 import { IndiaScene, LondonScene, Stars } from './Scenes';
 import { useSidewaysGestures } from './useSidewaysGestures';
@@ -9,7 +9,8 @@ import { useSidewaysGestures } from './useSidewaysGestures';
 type JourneyProps = { readonly stations: readonly Station[] };
 
 /**
- * `pinned`: the section sticks to the viewport; scrolling down or swiping sideways moves the cards.
+ * `pinned`: the section sticks to the viewport; scrolling down or swiping sideways turns a ring of
+ * cards, bringing one to the front at a time.
  * `native`: a plain horizontally scrollable row with scroll-snap. This is also the server-render /
  * no-JavaScript state, so the content is always reachable.
  */
@@ -20,8 +21,59 @@ const SAFE_GAP_PX = 16;
 /** Extra room required to ENTER pinned mode, so a viewport hovering at the threshold can't flap. */
 const ENTER_SLACK_PX = 24;
 
+/** How quickly the ring catches up with the scroll position. Longer glides more, shorter is tighter. */
+const GLIDE_MS = 90;
+/** Assumed length of the first frame after a rest, when there is no previous one to measure from. */
+const FRAME_MS = 16;
+/** The ring never trails the scroll by more than this many cards, so a long jump doesn't spin it. */
+const MAX_LAG = 1.5;
+
 const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
+
+/**
+ * Turns an even scroll position (in cards) into the ring's position. It slows as each card comes to
+ * the front and speeds up between cards, with no corner in the motion and no stretch where scrolling
+ * does nothing.
+ */
+const ringPosition = (position: number) =>
+  position - Math.sin(2 * Math.PI * position) / (2 * Math.PI);
+
+/**
+ * How many cards round the ring a hidden card waits. It must be past the point where cards vanish
+ * and short of a full circle, or a far card would come back round, unseen, in front of this one.
+ */
+const RING_LIMIT = 3;
+
+/** Cards fade as they turn away and are gone by the time they would show their back. */
+const ringOpacity = (distance: number) =>
+  distance <= 1 ? 1 - 0.15 * distance : clamp(0.85 * (2 - distance));
+
+let linkFollowed = false;
+
+/**
+ * Pinning makes the page much taller just after it opens, so a link to a section below the journey
+ * (such as `/#lab`) would stop short. Go there again. Only once, and only for the address the
+ * document was opened with: a reload, Back, Forward and moves within the app keep their own scroll.
+ */
+const followOpeningLink = (journey: HTMLElement) => {
+  if (linkFollowed) return;
+  linkFollowed = true;
+  const [opened] = performance.getEntriesByType(
+    'navigation',
+  ) as PerformanceNavigationTiming[];
+  if (opened?.type !== 'navigate') return;
+  if (new URL(opened.name).pathname !== window.location.pathname) return;
+  const target = document.getElementById(window.location.hash.slice(1));
+  if (!target) return;
+  const isBelow =
+    journey.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING;
+  if (!isBelow) return;
+  const goThere = () => target.scrollIntoView({ behavior: 'instant' });
+  goThere();
+  // The browser's own smooth scroll to the link still has one step to apply; land after it.
+  requestAnimationFrame(goThere);
+};
 
 /**
  * The career as a journey you travel sideways. The backdrop follows the station nearest the
@@ -38,13 +90,19 @@ export const Journey = ({ stations }: JourneyProps) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLOListElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
+  const indiaRef = useRef<HTMLDivElement>(null);
+  const londonRef = useRef<HTMLDivElement>(null);
+  const nightRef = useRef<HTMLSpanElement>(null);
+  const fillRef = useRef<HTMLSpanElement>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
   const modeRef = useRef<Mode>('native');
   const pendingRef = useRef(false);
+  const openedPinnedRef = useRef(false);
   const [mode, setMode] = useState<Mode>('native');
   const [active, setActive] = useState(0);
 
-  // Decide the mode. Re-evaluated on resize, font load (track size change) and motion preference.
+  // Decide the mode. Re-evaluated on resize, when a card changes size (such as
+  // a late font) and when the motion preference changes.
   useEffect(() => {
     const root = rootRef.current;
     const track = trackRef.current;
@@ -112,8 +170,10 @@ export const Journey = ({ stations }: JourneyProps) => {
     const onMotionChange = () => decide(true);
 
     decide(true);
+    openedPinnedRef.current = modeRef.current === 'pinned';
     const resizeObserver = new ResizeObserver(onResize);
-    resizeObserver.observe(track);
+    // The cards, not the track: on the ring the track is always the size of the stage.
+    Array.from(track.children, (item) => resizeObserver.observe(item));
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
     reduceMotion.addEventListener('change', onMotionChange);
@@ -154,18 +214,77 @@ export const Journey = ({ stations }: JourneyProps) => {
       return best;
     };
 
-    // Pinned: one pixel of vertical scroll is one pixel of sideways travel. Re-measured whenever
-    // the geometry can change (resize, track size change), never per frame.
+    // Pinned: scrolling (or swiping) one card's width turns the ring by one card. Re-measured
+    // whenever the geometry can change (resize, card size change), never per frame.
     const measure = () => {
-      travel = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      travel = Math.max(0, items.length - 1) * (items[0]?.offsetWidth ?? 0);
       if (isPinned) root.style.height = `${travel + stage.offsetHeight}px`;
     };
 
+    const india = indiaRef.current;
+    const london = londonRef.current;
+    const night = nightRef.current;
+    const fill = fillRef.current;
+
+    // Each value is written on the one element that uses it, and is registered as non-inheriting in
+    // the CSS, so a frame restyles these few elements and not every node in the section.
+    const setAll = (
+      element: HTMLElement | null,
+      values: Record<string, number>,
+    ) =>
+      Object.entries(values).forEach(([name, value]) =>
+        element?.style.setProperty(name, value.toFixed(4)),
+      );
+
+    // Turns the ring, and the scenery with it.
+    const turnTo = (position: number) => {
+      items.forEach((item, index) => {
+        const offset = clamp(index - position, -RING_LIMIT, RING_LIMIT);
+        setAll(item, {
+          '--ring-turn': offset,
+          '--ring-show': ringOpacity(Math.abs(offset)),
+        });
+      });
+
+      const settingAt = (index: number) => stations[index]?.setting;
+      const from = clamp(Math.floor(position), 0, items.length - 1);
+      const here = settingAt(from);
+      const next = settingAt(Math.min(from + 1, items.length - 1));
+      const part = here === next ? 0 : position - from;
+      // Like the cards, the place being left goes one way and the next arrives from the other,
+      // whichever of the two it is.
+      const shareOf = (place: Setting) => (place === here ? 1 - part : part);
+      const turnWorld = (element: HTMLElement | null, place: Setting) =>
+        setAll(element, {
+          '--ring-turn': place === here ? -part : 1 - part,
+          '--ring-show': clamp((shareOf(place) - 0.15) * 2),
+        });
+      turnWorld(india, 'india');
+      turnWorld(london, 'london');
+      setAll(night, { '--ring-show': shareOf('london') });
+      setActive(clamp(Math.round(position), 0, items.length - 1));
+    };
+
     let frame = 0;
-    const update = () => {
+    let shown: number | null = null;
+    let lastTime: number | null = null; // null while at rest
+    // Follows the scroll position smoothly: a mouse wheel moves the page in steps, and the ring
+    // should not. Keeps asking for frames until it has caught up, then stops.
+    const glideTo = (target: number, now: number) => {
+      const elapsed =
+        lastTime === null ? FRAME_MS : clamp(now - lastTime, 0, 50);
+      if (shown === null) shown = target;
+      shown = clamp(shown, target - MAX_LAG, target + MAX_LAG);
+      shown += (target - shown) * (1 - Math.exp(-elapsed / GLIDE_MS));
+      if (Math.abs(target - shown) < 0.0005) shown = target;
+      turnTo(ringPosition(shown));
+      lastTime = shown === target ? null : now;
+      if (shown !== target) schedule();
+    };
+
+    const update = (now: number) => {
       frame = 0;
       let progress: number;
-      let centerX: number;
 
       if (isPinned) {
         const rect = root.getBoundingClientRect();
@@ -176,18 +295,15 @@ export const Journey = ({ stations }: JourneyProps) => {
           progress,
           beyond: Math.max(0, -rect.top - span),
         };
-        root.style.setProperty('--x', `${-progress * travel}px`);
-        // clientWidth excludes a classic scrollbar, unlike innerWidth.
-        centerX = document.documentElement.clientWidth / 2;
+        setAll(fill, { '--progress': progress });
+        glideTo(progress * (items.length - 1), now);
       } else {
         const max = viewport.scrollWidth - viewport.clientWidth;
         progress = max > 0 ? clamp(viewport.scrollLeft / max) : 0;
         const rect = viewport.getBoundingClientRect();
-        centerX = rect.left + rect.width / 2;
+        setActive(nearestTo(rect.left + rect.width / 2));
+        root.style.setProperty('--progress', progress.toFixed(4));
       }
-
-      root.style.setProperty('--progress', progress.toFixed(4));
-      setActive(nearestTo(centerX));
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -207,13 +323,17 @@ export const Journey = ({ stations }: JourneyProps) => {
     };
 
     measure();
-    update();
+    if (isPinned && openedPinnedRef.current) {
+      openedPinnedRef.current = false;
+      followOpeningLink(root);
+    }
+    update(performance.now());
 
     const scroller: HTMLElement | Window = isPinned ? window : viewport;
     scroller.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onGeometryChange);
     const geometryObserver = new ResizeObserver(onGeometryChange);
-    geometryObserver.observe(track);
+    items.forEach((item) => geometryObserver.observe(item));
     geometryObserver.observe(stage);
 
     return () => {
@@ -222,9 +342,14 @@ export const Journey = ({ stations }: JourneyProps) => {
       geometryObserver.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
       root.style.removeProperty('height');
-      root.style.removeProperty('--x');
+      root.style.removeProperty('--progress');
+      [...items, india, london, night, fill].forEach((element) =>
+        ['--ring-turn', '--ring-show', '--progress'].forEach((name) =>
+          element?.style.removeProperty(name),
+        ),
+      );
     };
-  }, [mode]);
+  }, [mode, stations]);
 
   useSidewaysGestures({
     enabled: mode === 'pinned',
@@ -250,21 +375,28 @@ export const Journey = ({ stations }: JourneyProps) => {
       <div className={styles.stage} ref={stageRef}>
         <div className={styles.backdrop} aria-hidden="true">
           <span className={`${styles.layer} ${styles.india}`} />
-          <span className={`${styles.layer} ${styles.london}`} />
-          <Stars className={`${styles.layer} ${styles.stars}`} />
-          <span className={styles.orb} />
-          <IndiaScene className={`${styles.scene} ${styles.sceneIndia}`} />
-          <LondonScene className={`${styles.scene} ${styles.sceneLondon}`} />
-          <span
-            className={`${styles.layer} ${styles.watermark} ${styles.wmIndia}`}
+          <span className={`${styles.layer} ${styles.london}`} ref={nightRef} />
+          <div
+            className={`${styles.world} ${styles.worldIndia}`}
+            ref={indiaRef}
           >
-            India
-          </span>
-          <span
-            className={`${styles.layer} ${styles.watermark} ${styles.wmLondon}`}
+            <span className={`${styles.orb} ${styles.sun}`} />
+            <IndiaScene className={`${styles.scene} ${styles.sceneIndia}`} />
+            <span className={`${styles.watermark} ${styles.wmIndia}`}>
+              India
+            </span>
+          </div>
+          <div
+            className={`${styles.world} ${styles.worldLondon}`}
+            ref={londonRef}
           >
-            London
-          </span>
+            <Stars className={styles.stars} />
+            <span className={`${styles.orb} ${styles.moon}`} />
+            <LondonScene className={`${styles.scene} ${styles.sceneLondon}`} />
+            <span className={`${styles.watermark} ${styles.wmLondon}`}>
+              London
+            </span>
+          </div>
         </div>
 
         <div
@@ -323,7 +455,7 @@ export const Journey = ({ stations }: JourneyProps) => {
             </span>
           </p>
           <div className={styles.meter}>
-            <span className={styles.meterFill} />
+            <span className={styles.meterFill} ref={fillRef} />
             {stations.map((station, index) => (
               <span
                 key={station.id}
